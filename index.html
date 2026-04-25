@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Y2K Interface - Purple Leaf Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --purple: #8a2be2;
+            --deep-purple: #4b0082;
+            --magenta: #ff00ff;
+            --green: #aaffaa;
+            --cyan: #00ffff;
+            --glow: 0 0 8px #8a2be2, 0 0 20px #4b0082;
+            --glow-green: 0 0 6px #aaffaa;
+            --glow-magenta: 0 0 8px #ff00ff;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            font-family: 'Share Tech Mono', 'Courier New', monospace;
+            color: white;
+            cursor: crosshair;
+        }
+
+        /* === SCAN LINES OVERLAY === */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0,0,0,0.08) 2px,
+                rgba(0,0,0,0.08) 4px
+            );
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* === VIGNETTE === */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.7) 100%);
+            pointer-events: none;
+            z-index: 9998;
+        }
+
+        /* === STARFIELD BG === */
+        .stars {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle var(--d, 3s) ease-in-out infinite;
+            opacity: var(--o, 0.5);
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: var(--o, 0.5); transform: scale(1); }
+            50% { opacity: 0.1; transform: scale(0.5); }
+        }
+
+        /* === LEAVES === */
+        .leaf-container {
+            position: fixed;
+            top: -60px;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .leaf {
+            position: absolute;
+            background: linear-gradient(135deg, #b44dff, #6600cc);
+            border-radius: 0 80% 0 80%;
+            opacity: 0;
+            filter: blur(0.5px);
+            box-shadow: 0 0 6px rgba(138,43,226,0.8);
+            animation: leafFall linear infinite;
+        }
+
+        @keyframes leafFall {
+            0%   { transform: translateY(-60px) rotate(0deg) translateX(0px);  opacity: 0; }
+            5%   { opacity: 0.8; }
+            90%  { opacity: 0.5; }
+            100% { transform: translateY(110vh) rotate(900deg) translateX(80px); opacity: 0; }
+        }
+
+        /* === GLITCH TITLE (top of ui-wrapper) === */
+        .glitch-title {
+            position: absolute;
+            top: 6%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'VT323', monospace;
+            font-size: clamp(1.2rem, 3vw, 2.2rem);
+            color: var(--magenta);
+            letter-spacing: 0.3em;
+            text-shadow: var(--glow-magenta);
+            white-space: nowrap;
+            z-index: 30;
+            animation: glitch 4s infinite;
+        }
+        @keyframes glitch {
+            0%, 90%, 100% { text-shadow: var(--glow-magenta); transform: translateX(-50%) skewX(0deg); }
+            91% { text-shadow: -2px 0 #00ffff, 2px 0 #ff00ff; transform: translateX(calc(-50% + 2px)) skewX(-1deg); }
+            93% { text-shadow: 2px 0 #00ffff, -2px 0 #ff00ff; transform: translateX(calc(-50% - 2px)) skewX(1deg); }
+            95% { text-shadow: var(--glow-magenta); transform: translateX(-50%) skewX(0deg); }
+        }
+
+        /* === UI WRAPPER === */
+        .ui-wrapper {
+            position: relative;
+            width: 100vw;
+            max-width: 1200px;
+            aspect-ratio: 1000 / 667;
+            background-image: url('1000007104.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            z-index: 10;
+        }
+
+        /* === HOTSPOTS === */
+        .hotspot {
+            position: absolute;
+            cursor: pointer;
+            background-color: transparent;
+            transition: background-color 0.3s, box-shadow 0.3s;
+            z-index: 20;
+            border-radius: 3px;
+        }
+        .hotspot:hover {
+            background-color: rgba(138, 43, 226, 0.25);
+            box-shadow: inset 0 0 12px rgba(138,43,226,0.5), 0 0 8px rgba(138,43,226,0.4);
+        }
+
+        /* NAV POSITIONS */
+        .side-home     { top: 43.5%; left: 9.5%; width: 10.5%; height: 2.5%; }
+        .side-profile  { top: 48%;   left: 9.5%; width: 10.5%; height: 2.5%; }
+        .side-gallery  { top: 52%;   left: 9.5%; width: 10.5%; height: 2.5%; }
+        .side-cattype  { top: 56.5%; left: 9.5%; width: 10.5%; height: 2.5%; }
+        .side-links    { top: 61%;   left: 9.5%; width: 10.5%; height: 2.5%; }
+
+        /* NAV LABEL overlay — matches the PNG nav style */
+        .nav-label {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: clamp(0.45rem, 1.1vw, 0.8rem);
+            color: #fff;
+            letter-spacing: 0.08em;
+            pointer-events: none;
+            z-index: 21;
+            text-shadow: 0 0 6px rgba(255,255,255,0.4);
+        }
+        .nav-label .arrow {
+            color: var(--purple);
+            font-size: 0.9em;
+        }
+
+        /* CatType nav item — stripe bg + text on top */
+        #nav-cattype-label {
+            background-image: url('Screensiuasdfuiasdhfahot.png');
+            background-size: cover;
+            background-position: center;
+            border-radius: 2px;
+            padding-left: 6px;
+            box-shadow: inset 0 0 6px rgba(0,0,0,0.4);
+        }
+
+        /* === CATTYPE TESTER === */
+        #cattype-content {
+            width: 95%;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .cattype-header {
+            font-family: 'VT323', monospace;
+            font-size: clamp(1rem, 2.5vw, 1.5rem);
+            color: #fff;
+            letter-spacing: 0.25em;
+            text-shadow: 0 0 8px #fff, 0 0 18px rgba(255,255,255,0.4);
+        }
+        .cattype-stats {
+            display: flex;
+            gap: 16px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: clamp(0.55rem, 1.2vw, 0.8rem);
+            color: var(--cyan);
+            text-shadow: 0 0 6px var(--cyan);
+            letter-spacing: 0.1em;
+        }
+        .cattype-stat span {
+            color: var(--magenta);
+            text-shadow: var(--glow-magenta);
+        }
+        #cattype-words {
+            width: 100%;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid var(--purple);
+            border-radius: 4px;
+            padding: 8px 10px;
+            box-shadow: 0 0 10px rgba(138,43,226,0.25);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: clamp(0.55rem, 1.2vw, 0.78rem);
+            line-height: 1.7;
+            color: rgba(255,255,255,0.35);
+            letter-spacing: 0.04em;
+            user-select: none;
+            max-height: 120px;
+            overflow-y: auto;
+            word-break: break-word;
+            scrollbar-width: thin;
+            scrollbar-color: var(--purple) transparent;
+        }
+        #cattype-words::-webkit-scrollbar { width: 4px; }
+        #cattype-words::-webkit-scrollbar-track { background: transparent; }
+        #cattype-words::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 2px; }
+        #cattype-words .correct  { color: #aaffaa; }
+        #cattype-words .wrong    { color: #ff4444; background: rgba(255,0,0,0.15); border-radius: 2px; }
+        #cattype-words .cursor   { border-left: 2px solid var(--magenta); margin-left: -1px; }
+        #cattype-input-hidden {
+            position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px;
+        }
+        .cattype-refresh {
+            background: rgba(0,0,0,0.7);
+            border: 1px solid var(--purple);
+            color: var(--purple);
+            padding: 4px 12px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: clamp(0.5rem, 1vw, 0.7rem);
+            letter-spacing: 0.12em;
+            cursor: pointer;
+            border-radius: 3px;
+            transition: all 0.2s;
+            text-shadow: 0 0 4px var(--purple);
+        }
+        .cattype-refresh:hover {
+            border-color: var(--magenta);
+            color: var(--magenta);
+            box-shadow: 0 0 10px rgba(255,0,255,0.3);
+        }
+
+        /* === KEYBOARD === */
+        #ct-keyboard {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            padding: 6px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(138,43,226,0.4);
+            border-radius: 5px;
+            box-shadow: 0 0 12px rgba(138,43,226,0.2);
+        }
+        .kb-row {
+            display: flex;
+            gap: 3px;
+            justify-content: center;
+        }
+        .kb-key {
+            min-width: 5%;
+            height: clamp(14px, 2.8vh, 22px);
+            background: rgba(20,0,40,0.85);
+            border: 1px solid rgba(138,43,226,0.5);
+            border-bottom: 2px solid rgba(138,43,226,0.8);
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: clamp(0.35rem, 0.9vw, 0.6rem);
+            color: rgba(255,255,255,0.6);
+            cursor: default;
+            transition: background 0.05s, color 0.05s, transform 0.05s, box-shadow 0.05s;
+            user-select: none;
+            flex: 1;
+        }
+        .kb-key.kb-wide  { flex: 1.6; }
+        .kb-key.kb-wide2 { flex: 1.9; }
+        .kb-key.kb-wide3 { flex: 2.4; }
+        .kb-key.kb-space { flex: 8; }
+
+        .kb-key.kb-active {
+            background: var(--purple);
+            border-color: var(--magenta);
+            border-bottom-color: var(--magenta);
+            color: #fff;
+            box-shadow: 0 0 8px var(--purple), 0 0 14px rgba(138,43,226,0.6);
+            transform: translateY(1px);
+        }
+
+        /* === CONTENT AREA === */
+        #content-area {
+            position: absolute;
+            top: 28%; left: 22%; width: 55%; height: 52%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+            overflow-x: hidden;
+            z-index: 25;
+            scrollbar-width: thin;
+            scrollbar-color: var(--purple) transparent;
+        }
+        #content-area::-webkit-scrollbar { width: 4px; }
+        #content-area::-webkit-scrollbar-track { background: transparent; }
+        #content-area::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 2px; }
+        #content-area.cattype-mode {
+            justify-content: flex-start;
+        }
+
+        /* Content slide-in animation */
+        .content-panel {
+            animation: slideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0)    scale(1); }
+        }
+
+        /* === PROFILE === */
+        .profile-img {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            border: 2px solid var(--purple);
+            box-shadow: 0 0 16px var(--purple), 0 0 30px rgba(138,43,226,0.3);
+            margin-bottom: 8px;
+            animation: profilePulse 3s ease-in-out infinite;
+        }
+        @keyframes profilePulse {
+            0%, 100% { box-shadow: 0 0 12px var(--purple), 0 0 24px rgba(138,43,226,0.3); }
+            50%       { box-shadow: 0 0 22px var(--magenta), 0 0 40px rgba(255,0,255,0.3); }
+        }
+        .profile-name {
+            font-family: 'VT323', monospace;
+            font-size: 1.6rem;
+            color: var(--green);
+            text-shadow: var(--glow-green);
+            letter-spacing: 0.1em;
+        }
+        .profile-bio {
+            color: rgba(255,255,255,0.75);
+            text-align: center;
+            padding: 8px;
+            font-size: 1.1rem;
+            border-top: 1px solid rgba(138,43,226,0.4);
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
+        /* === GALLERY === */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            width: 90%;
+        }
+        .gallery-item {
+            width: 100%;
+            aspect-ratio: 16/9;
+            object-fit: cover;
+            border: 1px solid var(--purple);
+            border-radius: 4px;
+            transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.25s, border-color 0.25s;
+            filter: saturate(0.9) brightness(0.95);
+        }
+        .gallery-item:hover {
+            transform: scale(1.06) rotate(-0.5deg);
+            box-shadow: 0 0 18px var(--purple), 0 0 4px var(--magenta);
+            border-color: var(--magenta);
+            filter: saturate(1.2) brightness(1.05);
+        }
+
+        /* === CAT SECTION === */
+        #countdown-timer {
+            font-family: 'VT323', monospace;
+            font-size: 1.4rem;
+            color: var(--magenta);
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: none;
+            text-shadow: var(--glow-magenta);
+            letter-spacing: 0.15em;
+            animation: countdownBlink 1s step-end infinite;
+        }
+        @keyframes countdownBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .cat-container {
+            width: 260px;
+            display: none;
+            border: 2px solid var(--purple);
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(138,43,226,0.5);
+            animation: catReveal 0.4s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        @keyframes catReveal {
+            from { opacity: 0; transform: scale(0.85) rotate(-2deg); }
+            to   { opacity: 1; transform: scale(1)    rotate(0deg); }
+        }
+
+        /* === MUSIC BUTTON === */
+        #music-control {
+            position: absolute;
+            bottom: 12%; right: 12%;
+            background: rgba(0,0,0,0.7);
+            border: 1px solid var(--purple);
+            color: var(--purple);
+            padding: 7px 14px;
+            cursor: pointer;
+            z-index: 100;
+            border-radius: 4px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.75rem;
+            letter-spacing: 0.12em;
+            transition: all 0.2s;
+            box-shadow: 0 0 8px rgba(138,43,226,0.3);
+        }
+        #music-control:hover {
+            background: rgba(138,43,226,0.25);
+            border-color: var(--magenta);
+            color: var(--magenta);
+            box-shadow: 0 0 14px rgba(255,0,255,0.4);
+        }
+
+        /* === PIXEL CORNER DECORATIONS === */
+        .corner {
+            position: absolute;
+            width: 10px; height: 10px;
+            border-color: var(--purple);
+            border-style: solid;
+            opacity: 0.7;
+            z-index: 26;
+            animation: cornerPulse 2.5s ease-in-out infinite;
+        }
+        @keyframes cornerPulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; box-shadow: 0 0 8px var(--purple); }
+        }
+        .corner-tl { top: 27%; left: 21.5%; border-width: 2px 0 0 2px; }
+        .corner-tr { top: 27%; left: 77.5%; border-width: 2px 2px 0 0; }
+        .corner-bl { top: 80.5%; left: 21.5%; border-width: 0 0 2px 2px; }
+        .corner-br { top: 80.5%; left: 77.5%; border-width: 0 2px 2px 0; }
+    </style>
+</head>
+<body onclick="playMusicOnStart()">
+
+    <!-- Starfield -->
+    <div class="stars" id="starfield"></div>
+
+    <!-- Leaves -->
+    <div class="leaf-container" id="leaf-box"></div>
+
+    <audio id="bg-music" loop>
+        <source src="Keyboard Cat.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="ui-wrapper">
+        <div class="glitch-title">✦ Y2K INTERFACE ✦</div>
+
+        <!-- Corner deco -->
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+
+        <div class="hotspot side-home"    onclick="startCatLoop()"></div>
+        <div class="hotspot side-profile" onclick="showProfile()"></div>
+        <div class="hotspot side-gallery" onclick="showGallery()"></div>
+        <div class="hotspot side-cattype" onclick="showCatType()"></div>
+        <a href="https://github.com/DavisBreitenseher" target="_blank" class="hotspot side-links"></a>
+
+        <!-- Nav label overlay for CatType (overlaid on PNG) -->
+        <div class="nav-label" id="nav-cattype-label" style="top:56.5%; left:9.5%; width:10.5%; height:2.5%;">
+            <span class="arrow">›</span> CATTYPE
+        </div>
+
+        <button id="music-control" onclick="toggleMusic(event)">⏸ PAUSE MUSIC</button>
+
+        <div id="content-area">
+            <div id="countdown-timer">NEXT CAT IN: 10s</div>
+
+            <div id="profile-content" class="content-panel" style="display:none; flex-direction:column; align-items:center;">
+                <img src="https://img.themezer.net/unsafe/avatar/plain/s3://users/623c41a9-bcda-4b68-9f17-6946b6bc294a/avatar?hash=BwNvR2bhcX9YGfC0kpsDnYNfkdhufRNqivBHr0kNFGM=" class="profile-img">
+                <div class="profile-name">drainedqws</div>
+                <div class="profile-bio">15y old LLM enthusiast &amp; Wii U theme creator.</div>
+                <div class="profile-bio" style="margin-top:6px;">
+                    <a href="https://discord.com/users/1167957676739792907" target="_blank" style="color:var(--cyan); text-decoration:none; text-shadow:0 0 8px var(--cyan); transition:color 0.2s;" onmouseover="this.style.color='var(--magenta)';this.style.textShadow='0 0 8px var(--magenta)'" onmouseout="this.style.color='var(--cyan)';this.style.textShadow='0 0 8px var(--cyan)'">Contact me</a>
+                    &nbsp;or search on Discord for <span style="color:var(--green); text-shadow:var(--glow-green);">drainedqws</span>
+                </div>
+            </div>
+
+            <div id="gallery-content" class="content-panel" style="display:none; flex-direction:column; align-items:center; width:100%;">
+                <div style="font-family:'VT323',monospace; font-size:1.5rem; color:#fff; letter-spacing:0.25em; text-shadow:0 0 8px #fff, 0 0 18px rgba(255,255,255,0.5); margin-bottom:8px;">✦ WII U GALLERY ✦</div>
+                <div class="gallery-grid">
+                    <img src="cat.png" class="gallery-item">
+                    <img src="domo.png" class="gallery-item">
+                    <img src="donkeykong.png" class="gallery-item">
+                    <img src="gamecube.png" class="gallery-item">
+                </div>
+            </div>
+
+            <div id="cattype-content" class="content-panel" style="display:none; flex-direction:column; align-items:center; width:95%; gap:5px;">
+                <div class="cattype-header">✦ CATTYPE ✦</div>
+                <div class="cattype-stats">
+                    <div class="cattype-stat">⏱ <span id="ct-timer">20</span>s</div>
+                    <div class="cattype-stat">KPS: <span id="ct-kps">0.0</span></div>
+                    <div class="cattype-stat">CORRECT: <span id="ct-correct">0</span></div>
+                    <div class="cattype-stat">ERRORS: <span id="ct-errors">0</span></div>
+                    <div class="cattype-stat">PROGRESS: <span id="ct-progress">0</span>%</div>
+                </div>
+                <div id="cattype-words" onclick="document.getElementById('cattype-input-hidden').focus()"></div>
+                <input id="cattype-input-hidden" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                <button class="cattype-refresh" onclick="initCatType()">↺ NEW TEXT</button>
+
+                <!-- KEYBOARD -->
+                <div id="ct-keyboard">
+                    <div class="kb-row">
+                        <div class="kb-key" data-key="`">`</div>
+                        <div class="kb-key" data-key="1">1</div>
+                        <div class="kb-key" data-key="2">2</div>
+                        <div class="kb-key" data-key="3">3</div>
+                        <div class="kb-key" data-key="4">4</div>
+                        <div class="kb-key" data-key="5">5</div>
+                        <div class="kb-key" data-key="6">6</div>
+                        <div class="kb-key" data-key="7">7</div>
+                        <div class="kb-key" data-key="8">8</div>
+                        <div class="kb-key" data-key="9">9</div>
+                        <div class="kb-key" data-key="0">0</div>
+                        <div class="kb-key" data-key="-">-</div>
+                        <div class="kb-key" data-key="=">=</div>
+                        <div class="kb-key kb-wide" data-key="Backspace">⌫</div>
+                    </div>
+                    <div class="kb-row">
+                        <div class="kb-key kb-wide" data-key="Tab">TAB</div>
+                        <div class="kb-key" data-key="q">Q</div>
+                        <div class="kb-key" data-key="w">W</div>
+                        <div class="kb-key" data-key="e">E</div>
+                        <div class="kb-key" data-key="r">R</div>
+                        <div class="kb-key" data-key="t">T</div>
+                        <div class="kb-key" data-key="y">Y</div>
+                        <div class="kb-key" data-key="u">U</div>
+                        <div class="kb-key" data-key="i">I</div>
+                        <div class="kb-key" data-key="o">O</div>
+                        <div class="kb-key" data-key="p">P</div>
+                        <div class="kb-key" data-key="[">[</div>
+                        <div class="kb-key" data-key="]">]</div>
+                        <div class="kb-key kb-wide" data-key="\">\</div>
+                    </div>
+                    <div class="kb-row">
+                        <div class="kb-key kb-wide2" data-key="CapsLock">CAPS</div>
+                        <div class="kb-key" data-key="a">A</div>
+                        <div class="kb-key" data-key="s">S</div>
+                        <div class="kb-key" data-key="d">D</div>
+                        <div class="kb-key" data-key="f">F</div>
+                        <div class="kb-key" data-key="g">G</div>
+                        <div class="kb-key" data-key="h">H</div>
+                        <div class="kb-key" data-key="j">J</div>
+                        <div class="kb-key" data-key="k">K</div>
+                        <div class="kb-key" data-key="l">L</div>
+                        <div class="kb-key" data-key=";">;</div>
+                        <div class="kb-key" data-key="'">'</div>
+                        <div class="kb-key kb-wide2" data-key="Enter">ENTER</div>
+                    </div>
+                    <div class="kb-row">
+                        <div class="kb-key kb-wide3" data-key="Shift">SHIFT</div>
+                        <div class="kb-key" data-key="z">Z</div>
+                        <div class="kb-key" data-key="x">X</div>
+                        <div class="kb-key" data-key="c">C</div>
+                        <div class="kb-key" data-key="v">V</div>
+                        <div class="kb-key" data-key="b">B</div>
+                        <div class="kb-key" data-key="n">N</div>
+                        <div class="kb-key" data-key="m">M</div>
+                        <div class="kb-key" data-key=",">,</div>
+                        <div class="kb-key" data-key=".">.</div>
+                        <div class="kb-key" data-key="/">/</div>
+                        <div class="kb-key kb-wide3" data-key="Shift">SHIFT</div>
+                    </div>
+                    <div class="kb-row">
+                        <div class="kb-key kb-space" data-key=" ">SPACE</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="cat-0" class="cat-container"><div class="tenor-gif-embed" data-postid="15346413526676920650" data-share-method="host" data-aspect-ratio="1" data-width="100%"></div></div>
+            <div id="cat-1" class="cat-container"><div class="tenor-gif-embed" data-postid="10319434041843185451" data-share-method="host" data-aspect-ratio="1" data-width="100%"></div></div>
+            <div id="cat-2" class="cat-container"><div class="tenor-gif-embed" data-postid="7749019966943875056" data-share-method="host" data-aspect-ratio="1" data-width="100%"></div></div>
+            <div id="cat-3" class="cat-container"><div class="tenor-gif-embed" data-postid="10434643996083996562" data-share-method="host" data-aspect-ratio="1.09211" data-width="100%"></div></div>
+            <div id="cat-4" class="cat-container"><div class="tenor-gif-embed" data-postid="12129406548770092004" data-share-method="host" data-aspect-ratio="1" data-width="100%"></div></div>
+            <div id="cat-5" class="cat-container"><div class="tenor-gif-embed" data-postid="18984723" data-share-method="host" data-aspect-ratio="1.08108" data-width="100%"></div></div>
+            <div id="cat-6" class="cat-container"><div class="tenor-gif-embed" data-postid="16450871626103949888" data-share-method="host" data-aspect-ratio="0.835341" data-width="100%"></div></div>
+            <div id="cat-7" class="cat-container"><div class="tenor-gif-embed" data-postid="1554060876155397149" data-share-method="host" data-aspect-ratio="0.803213" data-width="100%"></div></div>
+            <div id="cat-8" class="cat-container"><div class="tenor-gif-embed" data-postid="7136405433100038291" data-share-method="host" data-aspect-ratio="1" data-width="100%"></div></div>
+            <div id="cat-9" class="cat-container"><div class="tenor-gif-embed" data-postid="7569208462589859122" data-share-method="host" data-aspect-ratio="0.686747" data-width="100%"></div></div>
+            <div id="cat-10" class="cat-container"><div class="tenor-gif-embed" data-postid="17854965892533801129" data-share-method="host" data-aspect-ratio="1.0375" data-width="100%"></div></div>
+            <div id="cat-11" class="cat-container"><div class="tenor-gif-embed" data-postid="18082782691534856485" data-share-method="host" data-aspect-ratio="1" data-width="100%"></div></div>
+        </div>
+    </div>
+
+    <script type="text/javascript" async src="https://tenor.com/embed.js"></script>
+    <script>
+        // === STARFIELD ===
+        const starfield = document.getElementById('starfield');
+        for (let i = 0; i < 80; i++) {
+            const s = document.createElement('div');
+            s.className = 'star';
+            s.style.left = Math.random() * 100 + 'vw';
+            s.style.top  = Math.random() * 100 + 'vh';
+            const opacity = (Math.random() * 0.5 + 0.2).toFixed(2);
+            s.style.setProperty('--o', opacity);
+            s.style.setProperty('--d', (Math.random() * 4 + 2) + 's');
+            s.style.animationDelay = (Math.random() * 5) + 's';
+            starfield.appendChild(s);
+        }
+
+        // === LEAVES ===
+        function createLeaves() {
+            const container = document.getElementById('leaf-box');
+            for (let i = 0; i < 30; i++) {
+                const leaf = document.createElement('div');
+                leaf.className = 'leaf';
+                const size = Math.random() * 14 + 7;
+                leaf.style.width  = size + 'px';
+                leaf.style.height = size + 'px';
+                leaf.style.left   = Math.random() * 110 - 5 + 'vw';
+                leaf.style.animationDuration  = (Math.random() * 8 + 7) + 's';
+                leaf.style.animationDelay     = (Math.random() * 15) + 's';
+                // slight hue variation
+                const hue = Math.floor(Math.random() * 40 + 260);
+                leaf.style.background = `linear-gradient(135deg, hsl(${hue},80%,55%), hsl(${hue+20},90%,30%))`;
+                container.appendChild(leaf);
+            }
+        }
+        createLeaves();
+
+        // === MUSIC ===
+        const music    = document.getElementById('bg-music');
+        const musicBtn = document.getElementById('music-control');
+        music.volume   = 0.1;
+        let firstClick = true;
+
+        function playMusicOnStart() {
+            if (firstClick) { music.play().catch(()=>{}); firstClick = false; }
+        }
+        function toggleMusic(e) {
+            e.stopPropagation();
+            if (music.paused) { music.play(); musicBtn.innerText = '⏸ PAUSE MUSIC'; }
+            else              { music.pause(); musicBtn.innerText = '▶ PLAY MUSIC'; }
+        }
+
+        // === CONTENT ===
+        let currentCat = 0, catTimer = null, countdownValue = 5, countdownInterval = null;
+
+        const CAT_COUNT = 12;
+
+        function hideEverything() {
+            document.getElementById('content-area').style.display = 'none';
+            document.getElementById('profile-content').style.display = 'none';
+            document.getElementById('gallery-content').style.display = 'none';
+            document.getElementById('cattype-content').style.display = 'none';
+            document.getElementById('countdown-timer').style.display = 'none';
+            document.getElementById('content-area').classList.remove('cattype-mode');
+            for (let i = 0; i < CAT_COUNT; i++) document.getElementById('cat-'+i).style.display = 'none';
+            clearInterval(catTimer);
+            clearInterval(countdownInterval);
+        }
+
+        // === CATTYPE TYPING TESTER ===
+        const CT_WORDS = ['the','be','to','of','and','a','in','that','have','it','for','not','on','with','he','as','you','do','at','this','but','his','by','from','they','we','say','her','she','or','an','will','my','one','all','would','there','their','what','so','up','out','if','about','who','get','which','go','me','when','make','can','like','time','no','just','him','know','take','people','into','year','your','good','some','could','them','see','other','than','then','now','look','only','come','its','over','think','also','back','after','use','two','how','our','work','first','well','way','even','new','want','because','any','these','give','day','most'];
+
+        let ctWords = [], ctTyped = 0, ctErrors = 0, ctKeyTimes = [], ctStartTime = null, ctKpsInterval = null, ctTimerInterval = null, ctTimeLeft = 20;
+
+        function initCatType() {
+            // pick 100 random words
+            ctWords = Array.from({length: 100}, () => CT_WORDS[Math.floor(Math.random() * CT_WORDS.length)]);
+            ctTyped = 0; ctErrors = 0; ctKeyTimes = []; ctStartTime = null; ctTimeLeft = 20;
+            clearInterval(ctKpsInterval);
+            clearInterval(ctTimerInterval);
+            document.getElementById('ct-kps').innerText = '0.0';
+            document.getElementById('ct-correct').innerText = '0';
+            document.getElementById('ct-errors').innerText = '0';
+            document.getElementById('ct-progress').innerText = '0';
+            document.getElementById('ct-timer').innerText = '20';
+            document.getElementById('ct-timer').style.color = '';
+            const inp = document.getElementById('cattype-input-hidden');
+            inp.value = '';
+            renderWords('');
+            setTimeout(() => inp.focus(), 80);
+        }
+
+        function renderWords(typed) {
+            const display = document.getElementById('cattype-words');
+            const fullText = ctWords.join(' ');
+            let html = '';
+            for (let i = 0; i < fullText.length; i++) {
+                if (i < typed.length) {
+                    const ok = typed[i] === fullText[i];
+                    html += `<span class="${ok ? 'correct' : 'wrong'}">${fullText[i] === ' ' ? '&nbsp;' : fullText[i]}</span>`;
+                } else if (i === typed.length) {
+                    html += `<span class="cursor">${fullText[i] === ' ' ? '&nbsp;' : fullText[i]}</span>`;
+                } else {
+                    html += `<span>${fullText[i] === ' ' ? '&nbsp;' : fullText[i]}</span>`;
+                }
+            }
+            display.innerHTML = html;
+        }
+
+        function showCatType() {
+            hideEverything();
+            document.getElementById('content-area').style.display = 'flex';
+            document.getElementById('content-area').classList.add('cattype-mode');
+            const ct = document.getElementById('cattype-content');
+            ct.style.display = 'flex';
+            ct.classList.remove('content-panel');
+            void ct.offsetWidth;
+            ct.classList.add('content-panel');
+
+            initCatType();
+
+            const inp = document.getElementById('cattype-input-hidden');
+            inp.oninput = null;
+            inp.onkeydown = null;
+            inp.onkeyup = null;
+
+            // === KEYBOARD HIGHLIGHT ===
+            // Remove any previous listener by using a named ref stored on the element
+            if (inp._kbListener) {
+                document.removeEventListener('keydown', inp._kbListener);
+                inp._kbListener = null;
+            }
+            const kbTimeouts = {};
+            function highlightKey(key) {
+                const k = key.length === 1 ? key.toLowerCase() : key;
+                const el = document.querySelector(`#ct-keyboard .kb-key[data-key="${CSS.escape(k)}"]`);
+                if (!el) return;
+                el.classList.add('kb-active');
+                clearTimeout(kbTimeouts[k]);
+                kbTimeouts[k] = setTimeout(() => el.classList.remove('kb-active'), 160);
+            }
+            inp._kbListener = (e) => {
+                if (!document.getElementById('cattype-content') || document.getElementById('cattype-content').style.display === 'none') {
+                    document.removeEventListener('keydown', inp._kbListener);
+                    inp._kbListener = null;
+                    return;
+                }
+                highlightKey(e.key);
+            };
+            document.addEventListener('keydown', inp._kbListener);
+
+            function attachInput() {
+                inp.oninput = (e) => {
+                    if (!ctStartTime) {
+                        ctStartTime = Date.now();
+                        ctKpsInterval = setInterval(() => {
+                            const elapsed = (Date.now() - ctStartTime) / 1000;
+                            const kps = elapsed > 0 ? (ctKeyTimes.length / elapsed).toFixed(1) : '0.0';
+                            document.getElementById('ct-kps').innerText = kps;
+                        }, 200);
+                        // start 20s countdown
+                        ctTimerInterval = setInterval(() => {
+                            ctTimeLeft--;
+                            const timerEl = document.getElementById('ct-timer');
+                            timerEl.innerText = ctTimeLeft;
+                            if (ctTimeLeft <= 5) timerEl.style.color = '#ff4444';
+                            if (ctTimeLeft <= 0) {
+                                clearInterval(ctTimerInterval);
+                                clearInterval(ctKpsInterval);
+                                inp.oninput = null; // block further typing
+                                timerEl.innerText = '0';
+                                timerEl.style.color = '#ff4444';
+                            }
+                        }, 1000);
+                    }
+                    if (ctTimeLeft <= 0) return;
+                    ctKeyTimes.push(Date.now());
+
+                    const fullText = ctWords.join(' ');
+                    const val = inp.value;
+
+                    let errs = 0;
+                    for (let i = 0; i < val.length; i++) {
+                        if (val[i] !== fullText[i]) errs++;
+                    }
+                    ctErrors = errs;
+                    const correct = val.length - errs;
+                    document.getElementById('ct-correct').innerText = Math.max(0, correct);
+                    document.getElementById('ct-errors').innerText = errs;
+                    document.getElementById('ct-progress').innerText = Math.min(100, Math.round((val.length / fullText.length) * 100));
+
+                    renderWords(val);
+
+                    if (val.length >= fullText.length) {
+                        clearInterval(ctKpsInterval);
+                        inp.oninput = null;
+                    }
+                };
+            }
+            attachInput();
+
+            // Override initCatType's button so it re-attaches oninput after reset
+            document.querySelector('.cattype-refresh').onclick = () => {
+                initCatType();
+                attachInput();
+            };
+        }
+
+        function showProfile() {
+            hideEverything();
+            const ca = document.getElementById('content-area');
+            ca.style.display = 'flex';
+            const pc = document.getElementById('profile-content');
+            pc.style.display = 'flex';
+            pc.classList.remove('content-panel');
+            void pc.offsetWidth;
+            pc.classList.add('content-panel');
+        }
+
+        function showGallery() {
+            hideEverything();
+            document.getElementById('content-area').style.display = 'flex';
+            const gc = document.getElementById('gallery-content');
+            gc.style.display = 'flex';
+            gc.classList.remove('content-panel');
+            void gc.offsetWidth;
+            gc.classList.add('content-panel');
+        }
+
+        function rotateCats() {
+            for (let i = 0; i < CAT_COUNT; i++) document.getElementById('cat-'+i).style.display = 'none';
+            const cat = document.getElementById('cat-'+currentCat);
+            cat.style.display = 'block';
+            // re-trigger animation
+            cat.classList.remove('cat-container');
+            void cat.offsetWidth;
+            cat.classList.add('cat-container');
+            currentCat = (currentCat + 1) % CAT_COUNT;
+            countdownValue = 5;
+        }
+
+        function startCatLoop() {
+            hideEverything();
+            document.getElementById('content-area').style.display = 'flex';
+            document.getElementById('countdown-timer').style.display = 'block';
+            rotateCats();
+            catTimer = setInterval(rotateCats, 5000);
+            countdownInterval = setInterval(() => {
+                countdownValue--;
+                if (countdownValue < 0) countdownValue = 5;
+                document.getElementById('countdown-timer').innerText = 'NEXT CAT IN: ' + countdownValue + 's';
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
